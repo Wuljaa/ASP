@@ -4,6 +4,8 @@
 #include <vector>
 #include <string>
 
+using namespace std;
+
 template <typename Function>
 auto measureTime(const std::string& operationName, Function function) {
     auto start = std::chrono::high_resolution_clock::now();

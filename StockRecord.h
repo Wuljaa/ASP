@@ -18,6 +18,10 @@ struct StockRecord {
     double stock_splits;
 
     bool active;
+
+    bool operator<(const StockRecord& other) const {
+        return volume < other.volume;
+    }
 };
 
 #endif

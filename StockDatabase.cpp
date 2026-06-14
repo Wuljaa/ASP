@@ -6,55 +6,60 @@
 #include <algorithm>
 #include <unordered_set>
 
-double safeStod(const std::string& value) {
+using namespace std;
+
+double safeStod(const string& value) {
     try {
         if (value.empty()) {
             return 0.0;
         }
 
-        return std::stod(value);
+        return stod(value);
     } catch (...) {
-        std::cerr << "Ne mogu pretvoriti u broj: [" << value << "]" << std::endl;
+        cerr << "Ne mogu pretvoriti u broj: [" << value << "]" << endl;
         return 0.0;
     }
 }
 
-std::string StockDatabase::makeKey(const std::string& ticker, const std::string& date) const {
+string StockDatabase::makeKey(const string& ticker, const string& date) const {
     return ticker + "|" + date;
 }
 
-bool StockDatabase::loadCSV(const std::string& filename, int limitRows) {
-    std::ifstream file(filename);
+bool StockDatabase::loadCSV(const string& filename, int limitRows) {
+    ifstream file(filename); // otvorimo input file stream
 
-    std::cout << "Pokusavam ucitati datoteku: " << filename << std::endl;
+    cout << "Pokusavam ucitati datoteku: " << filename << endl;
 
     if (!file.is_open()) {
-        std::cerr << "Datoteka se ne moze otvoriti: " << filename << std::endl;
+        cerr << "Datoteka se ne moze otvoriti: " << filename << endl;
         return false;
     }
 
-    std::string line;
+    string line;
 
-    while (std::getline(file, line)) {
+    // iz file ucitamo iducu liniju u varijabu line i preskacemo prazne linije na pocetku
+    while (getline(file, line)) {
         if (!line.empty() && line != "\r") {
             break;
         }
     }
 
+    // provjerimo imamo li header
     if (line.empty() || line == "\r") {
-        std::cout << "Nema headera." << std::endl;
+        cout << "Nema headera." << endl;
         return false;
     }
 
+    // makni novi red s kraja linije ako postoji
     if (!line.empty() && line.back() == '\r') {
         line.pop_back();
     }
 
-    std::cout << "Header: " << line << std::endl;
+    cout << "Header: " << line << endl;
 
     int loadedRows = 0;
 
-    while (std::getline(file, line)) {
+    while (getline(file, line)) {
         if (line.empty() || line == "\r") {
             continue;
         }
@@ -63,41 +68,42 @@ bool StockDatabase::loadCSV(const std::string& filename, int limitRows) {
             break;
         }
 
-        std::stringstream ss(line);
+        // ucitamo string stream iz linije
+        stringstream ss(line);
 
-        std::string date;
-        std::string ticker;
-        std::string openStr;
-        std::string highStr;
-        std::string lowStr;
-        std::string closeStr;
-        std::string volumeStr;
-        std::string dividendsStr;
-        std::string stockSplitsStr;
+        string date;
+        string ticker;
+        string openStr;
+        string highStr;
+        string lowStr;
+        string closeStr;
+        string volumeStr;
+        string dividendsStr;
+        string stockSplitsStr;
 
         // CSV redoslijed:
         // Date,Ticker,Open,High,Low,Close,Volume,Dividends,Stock Splits
-        std::getline(ss, date, ',');
-        std::getline(ss, ticker, ',');
-        std::getline(ss, openStr, ',');
-        std::getline(ss, highStr, ',');
-        std::getline(ss, lowStr, ',');
-        std::getline(ss, closeStr, ',');
-        std::getline(ss, volumeStr, ',');
-        std::getline(ss, dividendsStr, ',');
-        std::getline(ss, stockSplitsStr);
+        getline(ss, date, ',');
+        getline(ss, ticker, ',');
+        getline(ss, openStr, ',');
+        getline(ss, highStr, ',');
+        getline(ss, lowStr, ',');
+        getline(ss, closeStr, ',');
+        getline(ss, volumeStr, ',');
+        getline(ss, dividendsStr, ',');
+        getline(ss, stockSplitsStr);
 
         if (date.empty() || ticker.empty()) {
             continue;
         }
 
+        // ako je \r na kraju stockSplitsStr, makni ga
         if (!stockSplitsStr.empty() && stockSplitsStr.back() == '\r') {
             stockSplitsStr.pop_back();
         }
 
         StockRecord record;
 
-        record.id = static_cast<int>(records.size());
         record.date = date;
         record.ticker = ticker;
 
@@ -106,36 +112,16 @@ bool StockDatabase::loadCSV(const std::string& filename, int limitRows) {
         record.low = safeStod(lowStr);
         record.close = safeStod(closeStr);
 
-        record.volume = static_cast<long long>(safeStod(volumeStr));
+        record.volume = safeStod(volumeStr);
         record.dividends = safeStod(dividendsStr);
         record.stock_splits = safeStod(stockSplitsStr);
 
-        record.active = true;
-
-        std::string key = makeKey(record.ticker, record.date);
-
-        if (byTickerDate.find(key) != byTickerDate.end()) {
-            continue;
-        }
-
-        records.push_back(record);
-
-        int id = record.id;
-
-        byDate[record.date].push_back(id);
-        byTicker[record.ticker].push_back(id);
-        byTickerDate[key] = id;
-        uniqueTickers.insert(record.ticker);
-
-        closeSum[record.ticker] += record.close;
-        closeCount[record.ticker]++;
-        volumeSum[record.ticker] += record.volume;
-        dividendSum[record.ticker] += record.dividends;
+        insertRecord(record);
 
         loadedRows++;
     }
 
-    std::cout << "Ucitano redaka: " << loadedRows << std::endl;
+    cout << "Ucitano redaka: " << loadedRows << endl;
 
     return true;
 }
@@ -145,10 +131,11 @@ int StockDatabase::getRecordCount() const {
 }
 
 bool StockDatabase::tickerExists(const std::string& ticker) const {
-    return uniqueTickers.find(ticker) != uniqueTickers.end();
+    auto it = uniqueTickers.find(ticker);
+    return it != uniqueTickers.end();
 }
 
-double StockDatabase::getAverageClose(const std::string& ticker) const {
+double StockDatabase::getAverageClose(const string& ticker) const {
     auto sumIt = closeSum.find(ticker);
     auto countIt = closeCount.find(ticker);
 
@@ -159,7 +146,7 @@ double StockDatabase::getAverageClose(const std::string& ticker) const {
     return sumIt->second / countIt->second;
 }
 
-long long StockDatabase::getTotalVolume(const std::string& ticker) const {
+long long StockDatabase::getTotalVolume(const string& ticker) const {
     auto it = volumeSum.find(ticker);
 
     if (it == volumeSum.end()) {
@@ -169,8 +156,8 @@ long long StockDatabase::getTotalVolume(const std::string& ticker) const {
     return it->second;
 }
 
-bool StockDatabase::hasData(const std::string& ticker, const std::string& date) const {
-    std::string key = makeKey(ticker, date);
+bool StockDatabase::hasData(const string& ticker, const string& date) const {
+    string key = makeKey(ticker, date);
 
     auto it = byTickerDate.find(key);
 
@@ -183,8 +170,8 @@ bool StockDatabase::hasData(const std::string& ticker, const std::string& date) 
     return records[recordId].active;
 }
 
-double StockDatabase::getClosePrice(const std::string& ticker, const std::string& date) const {
-    std::string key = makeKey(ticker, date);
+double StockDatabase::getClosePrice(const string& ticker, const string& date) const {
+    string key = makeKey(ticker, date);
 
     auto it = byTickerDate.find(key);
 
@@ -201,14 +188,15 @@ double StockDatabase::getClosePrice(const std::string& ticker, const std::string
     return records[recordId].close;
 }
 
-std::vector<StockRecord> StockDatabase::getStocksByDate(const std::string& date) const {
-    std::vector<StockRecord> result;
+vector<StockRecord> StockDatabase::getStocksByDate(const string& date) const {
+    vector<StockRecord> result;
 
     auto it = byDate.find(date);
 
     if (it == byDate.end()) {
         return result;
     }
+
 
     for (int id : it->second) {
         if (records[id].active) {
@@ -219,18 +207,18 @@ std::vector<StockRecord> StockDatabase::getStocksByDate(const std::string& date)
     return result;
 }
 
-std::vector<std::string> StockDatabase::getUniqueTickers() const {
-    std::vector<std::string> result;
+vector<string> StockDatabase::getUniqueTickers() const {
+    vector<string> result;
 
-    for (const std::string& ticker : uniqueTickers) {
+    for (const string& ticker : uniqueTickers) {
         result.push_back(ticker);
     }
 
     return result;
 }
 
-std::vector<std::pair<std::string, double>> StockDatabase::getClosePricesForTicker(const std::string& ticker) const {
-    std::vector<std::pair<std::string, double>> result;
+vector<pair<string, double>> StockDatabase::getClosePricesForTicker(const string& ticker) const {
+    vector<pair<string, double>> result;
 
     auto it = byTicker.find(ticker);
 
@@ -247,8 +235,8 @@ std::vector<std::pair<std::string, double>> StockDatabase::getClosePricesForTick
     return result;
 }
 
-std::pair<double, double> StockDatabase::getOpenClose(const std::string& ticker, const std::string& date) const {
-    std::string key = makeKey(ticker, date);
+pair<double, double> StockDatabase::getOpenClose(const string& ticker, const string& date) const {
+    string key = makeKey(ticker, date);
 
     auto it = byTickerDate.find(key);
 
@@ -265,8 +253,8 @@ std::pair<double, double> StockDatabase::getOpenClose(const std::string& ticker,
     return {records[recordId].open, records[recordId].close};
 }
 
-double StockDatabase::getDividends(const std::string& ticker, const std::string& date) const {
-    std::string key = makeKey(ticker, date);
+double StockDatabase::getDividends(const string& ticker, const string& date) const {
+    string key = makeKey(ticker, date);
 
     auto it = byTickerDate.find(key);
 
@@ -283,7 +271,7 @@ double StockDatabase::getDividends(const std::string& ticker, const std::string&
     return records[recordId].dividends;
 }
 
-double StockDatabase::getHighestPriceInRange(const std::string& ticker, const std::string& fromDate, const std::string& toDate) const {
+double StockDatabase::getHighestPriceInRange(const string& ticker, const string& fromDate, const string& toDate) const {
     auto it = byTicker.find(ticker);
 
     if (it == byTicker.end()) {
@@ -306,7 +294,7 @@ double StockDatabase::getHighestPriceInRange(const std::string& ticker, const st
 }
 
 int StockDatabase::countDatesCloseAbove(double threshold) const {
-    std::unordered_set<std::string> dates;
+    unordered_set<string> dates;
 
     for (const StockRecord& record : records) {
         if (record.active && record.close > threshold) {
@@ -314,28 +302,18 @@ int StockDatabase::countDatesCloseAbove(double threshold) const {
         }
     }
 
-    return static_cast<int>(dates.size());
+    return dates.size();
 }
 
-std::vector<StockRecord> StockDatabase::getTop10VolumeByDate(const std::string& date) const {
-    std::vector<StockRecord> result;
+vector<StockRecord> StockDatabase::getTop10VolumeByDate(const string& date) const {
+    vector<StockRecord> result = getStocksByDate(date);
 
-    auto it = byDate.find(date);
-
-    if (it == byDate.end()) {
-        return result;
-    }
-
-    for (int id : it->second) {
-        if (records[id].active) {
-            result.push_back(records[id]);
-        }
-    }
-
-    std::sort(result.begin(), result.end(), [](const StockRecord& a, const StockRecord& b) {
+    // Sortiraj po volumenu silazno
+    sort(result.begin(), result.end(), [](const StockRecord& a, const StockRecord& b) {
         return a.volume > b.volume;
     });
 
+    // Uzmi prvih 10
     if (result.size() > 10) {
         result.resize(10);
     }
@@ -343,8 +321,8 @@ std::vector<StockRecord> StockDatabase::getTop10VolumeByDate(const std::string& 
     return result;
 }
 
-std::vector<StockRecord> StockDatabase::getLowest5Close() const {
-    std::vector<StockRecord> result;
+vector<StockRecord> StockDatabase::getLowest5Close() const {
+    vector<StockRecord> result;
 
     for (const StockRecord& record : records) {
         if (record.active) {
@@ -352,7 +330,7 @@ std::vector<StockRecord> StockDatabase::getLowest5Close() const {
         }
     }
 
-    std::sort(result.begin(), result.end(), [](const StockRecord& a, const StockRecord& b) {
+    sort(result.begin(), result.end(), [](const StockRecord& a, const StockRecord& b) {
         return a.close < b.close;
     });
 
@@ -363,14 +341,14 @@ std::vector<StockRecord> StockDatabase::getLowest5Close() const {
     return result;
 }
 
-std::vector<std::pair<std::string, double>> StockDatabase::getTop5Dividends() const {
-    std::vector<std::pair<std::string, double>> result;
+vector<pair<string, double>> StockDatabase::getTop5Dividends() const {
+    vector<pair<string, double>> result;
 
     for (const auto& item : dividendSum) {
         result.push_back({item.first, item.second});
     }
 
-    std::sort(result.begin(), result.end(), [](const auto& a, const auto& b) {
+    sort(result.begin(), result.end(), [](const auto& a, const auto& b) {
         return a.second > b.second;
     });
 
@@ -386,13 +364,14 @@ bool StockDatabase::insertRecord(StockRecord record) {
         return false;
     }
 
-    std::string key = makeKey(record.ticker, record.date);
+    string key = makeKey(record.ticker, record.date);
 
+    // Ako nije kraj, znaci da postoji znaci da nemoze staviti nutra kad vec postoji
     if (byTickerDate.find(key) != byTickerDate.end()) {
         return false;
     }
 
-    record.id = static_cast<int>(records.size());
+    record.id = records.size();
     record.active = true;
 
     records.push_back(record);
@@ -412,8 +391,8 @@ bool StockDatabase::insertRecord(StockRecord record) {
     return true;
 }
 
-bool StockDatabase::deleteRecord(const std::string& ticker, const std::string& date) {
-    std::string key = makeKey(ticker, date);
+bool StockDatabase::deleteRecord(const string& ticker, const string& date) {
+    string key = makeKey(ticker, date);
 
     auto it = byTickerDate.find(key);
 

@@ -8,47 +8,50 @@
 #include <unordered_set>
 #include <utility>
 
+using namespace std;
+
 class StockDatabase {
     private:
-        std::vector<StockRecord> records;
-        std::unordered_map<std::string, std::vector<int>> byDate;
-        std::unordered_map<std::string, std::vector<int>> byTicker;
-        std::unordered_set<std::string> uniqueTickers;
+        vector<StockRecord> records;
+        
+        unordered_set<string> uniqueTickers;
 
-        std::unordered_map<std::string,int> byTickerDate;
+        unordered_map<string, vector<int>> byDate;
+        unordered_map<string, vector<int>> byTicker;
+        unordered_map<string, int> byTickerDate;
 
-        std::unordered_map<std::string, double> closeSum;
-        std::unordered_map<std::string, int> closeCount;
-        std::unordered_map<std::string, long long> volumeSum;
-        std::unordered_map<std::string, double> dividendSum;
+        unordered_map<string, double> closeSum;
+        unordered_map<string, int> closeCount;
+        unordered_map<string, long long> volumeSum;
+        unordered_map<string, double> dividendSum;
 
-        std::string makeKey(const std::string& ticker, const std::string& date) const;
+        string makeKey(const string& ticker, const string& date) const;
         
 
     
     public:
-        bool loadCSV(const std::string& filename, int limitRows = -1);
+        bool loadCSV(const string& filename, int limitRows = -1);
 
         int getRecordCount() const;
-        bool tickerExists(const std::string& ticker) const;
-        double getAverageClose(const std::string& ticker) const;
-        long long getTotalVolume(const std::string& ticker) const;
+        bool tickerExists(const string& ticker) const;
+        double getAverageClose(const string& ticker) const;
+        long long getTotalVolume(const string& ticker) const;
 
-        bool hasData(const std::string& ticker, const std::string& date) const;
-        double getClosePrice(const std::string& ticker, const std::string& date) const;
-        std::vector<StockRecord> getStocksByDate(const std::string& date) const;
-        std::vector<std::string> getUniqueTickers() const;
-        std::vector<std::pair<std::string, double>> getClosePricesForTicker(const std::string& ticker) const;
-        std::pair<double, double> getOpenClose(const std::string& ticker, const std::string& date) const;
-        double getDividends(const std::string& ticker, const std::string& date) const;
+        bool hasData(const string& ticker, const string& date) const;
+        double getClosePrice(const string& ticker, const string& date) const;
+        vector<StockRecord> getStocksByDate(const string& date) const;
+        vector<string> getUniqueTickers() const;
+        vector<pair<string, double>> getClosePricesForTicker(const string& ticker) const;
+        pair<double, double> getOpenClose(const string& ticker, const string& date) const;
+        double getDividends(const string& ticker, const string& date) const;
 
-        double getHighestPriceInRange(const std::string& ticker, const std::string& fromDate, const std::string& toDate) const;
+        double getHighestPriceInRange(const string& ticker, const string& fromDate, const string& toDate) const;
         int countDatesCloseAbove(double threshold) const;
-        std::vector<StockRecord> getTop10VolumeByDate(const std::string& date) const;
-        std::vector<StockRecord> getLowest5Close() const;
-        std::vector<std::pair<std::string, double>> getTop5Dividends() const;
+        vector<StockRecord> getTop10VolumeByDate(const string& date) const;
+        vector<StockRecord> getLowest5Close() const;
+        vector<pair<string, double>> getTop5Dividends() const;
         bool insertRecord(StockRecord record);
-        bool deleteRecord(const std::string& ticker, const std::string& date);
+        bool deleteRecord(const string& ticker, const string& date);
 
 };
 
